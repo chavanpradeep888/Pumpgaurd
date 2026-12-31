@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
+<title>Pump Guard BLE</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:'Segoe UI',system-ui,-apple-system,sans-serif}
+body{background:#151824;color:#e6eaf5;min-height:100vh;padding:7px;font-size:11px}
+body.fault-flash{animation:edgeFlash .75s infinite}
+@keyframes edgeFlash{0%,100%{box-shadow:inset 0 0 0 3px #ef4444}50%{box-shadow:inset 0 0 30px 4px rgba(239,68,68,.75)}}
+.wrap{max-width:680px;margin:0 auto;display:flex;flex-direction:column;gap:9px}
+.box{background:#1d2130;border:1px solid rgba(255,255,255,.06);border-radius:15px;padding:10px;box-shadow:0 6px 18px rgba(0,0,0,.3)}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 12px}
+.pname-wrap{display:flex;align-items:center;gap:6px;min-width:0;cursor:pointer}
+.pname{font-size:.96rem;font-weight:800;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:155px}
+.edit-ic{font-size:.7rem;color:#7b849e}
+.conn-pill{display:flex;align-items:center;gap:5px;padding:5px 10px;border-radius:999px;font-size:.64rem;font-weight:700;letter-spacing:.4px;background:rgba(239,68,68,.12);color:#f87171;border:1px solid rgba(239,68,68,.35);white-space:nowrap;cursor:pointer}
+.conn-on{background:rgba(74,222,128,.12);color:#4ade80;border-color:rgba(74,222,128,.35)}
+.cdot{width:7px;height:7px;border-radius:50%;background:#f87171}
+.conn-on .cdot{background:#4ade80}
+.gear-btn{width:34px;height:34px;border-radius:10px;background:#141722;border:1px solid rgba(255,255,255,.1);color:#cbd5e1;display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0}
+#alertBanner{display:none;background:rgba(239,68,68,.18);border:1px solid rgba(239,68,68,.55);color:#fca5a5;padding:8px 10px;text-align:center;font-weight:700;font-size:.74rem;letter-spacing:.5px;border-radius:12px;animation:pulseText .65s infinite}
+@keyframes pulseText{0%,100%{opacity:1}50%{opacity:.45}}
+.ctitle{font-size:.66rem;text-transform:uppercase;letter-spacing:1px;color:#8892b0;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;font-weight:700}
+.health-row{display:grid;grid-template-columns:132px 1fr;gap:10px;align-items:center}
+.dial-wrap{width:128px;height:128px;margin:0 auto;border-radius:50%;background:radial-gradient(circle at 35% 30%,#272c40 0%,#141722 72%);box-shadow:inset 0 5px 12px rgba(0,0,0,.6),0 8px 18px rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center}
+.shake{animation:jiggle .12s infinite}
+@keyframes jiggle{0%,100%{transform:translate(0,0)}25%{transform:translate(-1.5px,1px)}75%{transform:translate(1.5px,-1px)}}
+.hgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
+.hitem{background:#151824;border:1px solid rgba(255,255,255,.05);border-radius:10px;padding:6px 8px;overflow:hidden}
+.hlbl{font-size:.58rem;color:#7e87a1;text-transform:uppercase;letter-spacing:.4px}
+.hval{font-size:.86rem;font-weight:700;color:#fff;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wcanvas{width:100%;height:145px;background:#000;border-radius:11px;border:1px solid rgba(255,255,255,.08);display:block}
+.ryb-strip{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
+.pcol{display:flex;flex-direction:column;gap:4px}
+.vbox-r{border:1px solid rgba(239,68,68,.5);background:rgba(239,68,68,.1);padding:5px 7px;border-radius:8px;display:flex;justify-content:space-between;align-items:center}
+.vbox-y{border:1px solid rgba(234,179,8,.5);background:rgba(234,179,8,.1);padding:5px 7px;border-radius:8px;display:flex;justify-content:space-between;align-items:center}
+.vbox-b{border:1px solid rgba(59,130,246,.5);background:rgba(59,130,246,.1);padding:5px 7px;border-radius:8px;display:flex;justify-content:space-between;align-items:center}
+.punit{font-size:.66rem;font-weight:800;color:#cbd5e1}
+.pnum{font-size:.86rem;font-weight:800;color:#fff;white-space:nowrap}
+.ctrl-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.ctrl-sub{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:8px}
+.tile{background:#23283a;border:1px solid rgba(255,255,255,.07);border-radius:15px;padding:11px;cursor:pointer;display:flex;flex-direction:column;justify-content:space-between;gap:8px;transition:all .2s;user-select:none;box-shadow:0 5px 14px rgba(0,0,0,.25)}
+.tile:active{transform:scale(.97)}
+.tile-top{display:flex;justify-content:space-between;align-items:center;gap:4px}
+.tile-st{font-size:.68rem;font-weight:800;letter-spacing:.4px;color:#9aa3bd;white-space:nowrap}
+.pill-sw{width:34px;height:18px;border-radius:999px;background:#141722;padding:2px;display:flex;align-items:center;flex-shrink:0;transition:all .2s}
+.pill-dot{width:14px;height:14px;border-radius:50%;background:#64748b;transition:transform .2s,background .2s}
+.tile-name{font-size:.82rem;font-weight:700;color:#fff}
+.tile-sub{font-size:.62rem;color:#828ba6;margin-top:1px}
+.tile-lime{background:linear-gradient(135deg,#c9f23f,#a3d929);border-color:transparent;box-shadow:0 6px 20px rgba(198,239,62,.3)}
+.tile-lime .tile-st,.tile-lime .tile-name{color:#151824}
+.tile-lime .tile-sub{color:#2d3716}
+.tile-lime .pill-sw{background:rgba(255,255,255,.88)}
+.tile-lime .pill-dot{transform:translateX(16px);background:#16a34a}
+.tile-orange{background:linear-gradient(135deg,#ff9a2e,#f97316);border-color:transparent;box-shadow:0 6px 20px rgba(249,115,22,.3)}
+.tile-orange .tile-st,.tile-orange .tile-name{color:#151824}
+.tile-orange .pill-sw{background:rgba(255,255,255,.88)}
+.tile-orange .pill-dot{transform:translateX(16px);background:#ea580c}
+.tile-blue{background:linear-gradient(135deg,#38bdf8,#0284c7);border-color:transparent;box-shadow:0 6px 20px rgba(56,189,248,.3)}
+.tile-blue .tile-st,.tile-blue .tile-name{color:#fff}
+.tile-blue .tile-sub{color:#e0f2fe}
+.tile-blue .pill-sw{background:rgba(255,255,255,.9)}
+.tile-blue .pill-dot{transform:translateX(16px);background:#0284c7}
+.tile-purple{background:linear-gradient(135deg,#a855f7,#7c3aed);border-color:transparent;box-shadow:0 6px 20px rgba(168,85,247,.3)}
+.tile-purple .tile-st,.tile-purple .tile-name{color:#fff}
+.tile-purple .pill-sw{background:rgba(255,255,255,.9)}
+.tile-purple .pill-dot{transform:translateX(16px);background:#7c3aed}
+.tile-sm{padding:9px 8px;gap:6px;border-radius:13px}
+.tile-sm .tile-name{font-size:.74rem}
+.sel{width:100%;background:#141722;color:#e6eaf5;border:1px solid rgba(255,255,255,.15);border-radius:7px;padding:4px 5px;font-size:.66rem;font-weight:700;outline:none}
+.tile-lime .sel,.tile-orange .sel{background:rgba(21,24,36,.85);color:#fff;border-color:transparent}
+.tile-blue .sel,.tile-purple .sel{background:rgba(15,23,42,.65);color:#fff;border-color:rgba(255,255,255,.2)}
+.cust-in{display:none;width:100%;margin-top:4px;background:#141722;color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:6px;padding:3px 5px;font-size:.66rem}
+.btn-pill{background:#141722;border:1px solid rgba(255,255,255,.12);color:#cbd5e1;border-radius:999px;padding:6px 11px;font-size:.66rem;font-weight:700;cursor:pointer}
+.btn-pill-on{background:#38bdf8;color:#111521;border-color:#38bdf8}
+.log-list{display:flex;flex-direction:column;gap:4px;max-height:130px;overflow-y:auto;font-family:monospace;font-size:.68rem}
+.log-row{padding:6px 8px;border-left:3px solid #ef4444;background:#141722;border-radius:7px;color:#cbd5e1}
+.sim-sec{border-top:1px dashed rgba(255,255,255,.14);padding-top:10px;margin-top:4px;display:flex;flex-direction:column;gap:8px}
+.sec-lbl{font-size:.66rem;letter-spacing:1.2px;color:#7b849e;text-transform:uppercase;padding-left:4px;font-weight:700}
+.sub{font-size:.66rem;color:#828ba6}
+.sl-wrap{display:flex;flex-direction:column;gap:8px}
+.lhead{display:flex;justify-content:space-between;font-size:.7rem;color:#9aa3bd}
+.lhead b{color:#fff}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:4px;background:#141722;border-radius:999px;outline:none;margin:6px 0}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:16px;height:16px;background:#c9f23f;border:2px solid #151824;border-radius:50%;cursor:pointer}
+.presets{display:flex;gap:5px;flex-wrap:wrap}
+.ph-btns{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:8px}
+.phbtn{padding:10px 4px;background:#141722;border:1px solid rgba(255,255,255,.08);color:#64748b;font-weight:700;font-size:.7rem;cursor:pointer;border-radius:10px}
+.ph-r{border-color:#ef4444;color:#fca5a5;background:rgba(239,68,68,.12)}
+.ph-y{border-color:#eab308;color:#fde047;background:rgba(234,179,8,.12)}
+.ph-b{border-color:#3b82f6;color:#93c5fd;background:rgba(59,130,246,.12)}
+.modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.78);z-index:50;align-items:center;justify-content:center;padding:12px}
+.modal{background:#1d2130;border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:14px;width:100%;max-width:420px;box-shadow:0 14px 36px rgba(0,0,0,.6)}
+.cfg-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:8px}
+.cfg-item{display:flex;flex-direction:column;gap:3px}
+.cfg-item label{font-size:.62rem;color:#828ba6;text-transform:uppercase}
+.cfg-item input{background:#141722;border:1px solid rgba(255,255,255,.12);color:#fff;padding:7px 8px;font-size:.8rem;border-radius:8px;width:100%}
+.modal-act{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="box topbar">
+    <div class="pname-wrap" onclick="openSettings()">
+      <div id="pumpTitle" class="pname">Select Pump</div>
+      <span class="edit-ic">&#9998;</span>
+    </div>
+    <button id="connPill" class="conn-pill" onclick="toggleBle()"><span class="cdot"></span><span id="connTxt">CONNECT BLE</span></button>
+    <button class="gear-btn" onclick="openSettings()" aria-label="Settings">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="12" cy="12" r="3"/>
+        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+      </svg>
+    </button>
+  </div>
+
+  <div id="alertBanner">FAULT</div>
+
+  <div class="box">
+    <div class="ctitle"><span>HEALTH</span><span id="relayTxt">RELAY: OPEN</span></div>
+    <div class="health-row">
+      <div id="svgBox" class="dial-wrap">
+        <svg viewBox="0 0 160 160" width="122" height="122">
+          <defs>
+            <linearGradient id="arcGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#22d3ee"/>
+              <stop offset="50%" stop-color="#c9f23f"/>
+              <stop offset="100%" stop-color="#f472b6"/>
+            </linearGradient>
+            <linearGradient id="bladeGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#f1f5f9"/>
+              <stop offset="55%" stop-color="#94a3b8"/>
+              <stop offset="100%" stop-color="#334155"/>
+            </linearGradient>
+            <radialGradient id="hubGrad" cx="35%" cy="35%" r="65%">
+              <stop offset="0%" stop-color="#475569"/>
+              <stop offset="100%" stop-color="#0f172a"/>
+            </radialGradient>
+          </defs>
+          <circle cx="80" cy="80" r="70" fill="none" stroke="rgba(255,255,255,0.07)" stroke-width="5"/>
+          <circle id="arcRing" cx="80" cy="80" r="70" fill="none" stroke="url(#arcGrad)" stroke-width="5" stroke-linecap="round" stroke-dasharray="330 440" transform="rotate(-125 80 80)"/>
+          <circle cx="80" cy="80" r="56" fill="#131622" stroke="rgba(255,255,255,0.08)" stroke-width="1.5"/>
+          <g transform="translate(80,80)">
+            <g id="impeller">
+              <path d="M-4,-10 C-10,-24 -8,-42 2,-48 C11,-44 13,-24 5,-10 Z" fill="url(#bladeGrad)" stroke="#0f172a" stroke-width="1"/>
+              <path d="M-4,-10 C-10,-24 -8,-42 2,-48 C11,-44 13,-24 5,-10 Z" fill="url(#bladeGrad)" stroke="#0f172a" stroke-width="1" transform="rotate(60)"/>
+              <path d="M-4,-10 C-10,-24 -8,-42 2,-48 C11,-44 13,-24 5,-10 Z" fill="url(#bladeGrad)" stroke="#0f172a" stroke-width="1" transform="rotate(120)"/>
+              <path d="M-4,-10 C-10,-24 -8,-42 2,-48 C11,-44 13,-24 5,-10 Z" fill="url(#bladeGrad)" stroke="#0f172a" stroke-width="1" transform="rotate(180)"/>
+              <path d="M-4,-10 C-10,-24 -8,-42 2,-48 C11,-44 13,-24 5,-10 Z" fill="url(#bladeGrad)" stroke="#0f172a" stroke-width="1" transform="rotate(240)"/>
+              <path d="M-4,-10 C-10,-24 -8,-42 2,-48 C11,-44 13,-24 5,-10 Z" fill="url(#bladeGrad)" stroke="#0f172a" stroke-width="1" transform="rotate(300)"/>
+              <circle cx="0" cy="0" r="14" fill="url(#hubGrad)" stroke="#94a3b8" stroke-width="1.5"/>
+              <circle cx="0" cy="0" r="4.5" fill="#e2e8f0"/>
+            </g>
+          </g>
+        </svg>
+      </div>
+      <div class="hgrid">
+        <div class="hitem"><div class="hlbl">Health</div><div id="hlthVal" class="hval">100%</div></div>
+        <div class="hitem"><div class="hlbl">Power</div><div id="kwVal" class="hval">0.00 kW</div></div>
+        <div class="hitem"><div class="hlbl">Run Time</div><div id="runVal" class="hval">00:00</div></div>
+        <div class="hitem"><div class="hlbl">Condition</div><div id="condVal" class="hval">STANDBY</div></div>
+        <div class="hitem"><div class="hlbl">Unbalance</div><div id="unbalVal" class="hval">0.0%</div></div>
+        <div class="hitem"><div class="hlbl">Auto-Trip</div><div id="tmrVal" class="hval">OFF</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="box">
+    <div class="ctitle"><span>WAVES</span><span>50HZ V + 60S CURRENT</span></div>
+    <canvas id="waveCanvas" class="wcanvas" width="600" height="145"></canvas>
+    <div class="ryb-strip">
+      <div class="pcol">
+        <div class="vbox-r"><span class="punit">R</span><span id="vRCol" class="pnum">0V</span></div>
+        <div class="vbox-r"><span class="punit">I</span><span id="iRCol" class="pnum">0.0A</span></div>
+      </div>
+      <div class="pcol">
+        <div class="vbox-y"><span class="punit">Y</span><span id="vYCol" class="pnum">0V</span></div>
+        <div class="vbox-y"><span class="punit">I</span><span id="iYCol" class="pnum">0.0A</span></div>
+      </div>
+      <div class="pcol">
+        <div class="vbox-b"><span class="punit">B</span><span id="vBCol" class="pnum">0V</span></div>
+        <div class="vbox-b"><span class="punit">I</span><span id="iBCol" class="pnum">0.0A</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="box">
+    <div class="ctitle"><span>CONTROLS</span></div>
+    <div class="ctrl-grid">
+      <div id="pwrBtn" class="tile" onclick="sendCmd([0x01])">
+        <div class="tile-top">
+          <span id="pwrSt" class="tile-st">OFF</span>
+          <div class="pill-sw"><div class="pill-dot"></div></div>
+        </div>
+        <div>
+          <div class="tile-name">Water Pump</div>
+          <div id="pwrSub" class="tile-sub">Tap to Start</div>
+        </div>
+      </div>
+
+      <div id="modeBtn" class="tile" onclick="sendCmd([0x02])">
+        <div class="tile-top">
+          <span id="modeSt" class="tile-st">MANUAL</span>
+          <div class="pill-sw"><div class="pill-dot"></div></div>
+        </div>
+        <div>
+          <div class="tile-name">Auto Mode</div>
+          <div id="modeSub" class="tile-sub">Manual Control</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="ctrl-sub">
+      <div id="retryBtn" class="tile tile-sm" onclick="sendCmd([0x03])">
+        <div class="tile-top">
+          <span id="retrySt" class="tile-st">OFF</span>
+          <div class="pill-sw"><div class="pill-dot"></div></div>
+        </div>
+        <div class="tile-name">Auto Retry</div>
+        <select id="rtrySel" class="sel" onclick="event.stopPropagation()" onchange="onRetrySel()">
+          <option value="1">1 min</option>
+          <option value="5" selected>5 min</option>
+          <option value="15">15 min</option>
+          <option value="30">30 min</option>
+          <option value="60">60 min</option>
+          <option value="custom">Custom</option>
+        </select>
+        <input id="rtryCust" class="cust-in" type="number" min="1" max="240" placeholder="Min" onclick="event.stopPropagation()" onchange="setRetryMin(this.value)">
+      </div>
+
+      <div id="tripSecBtn" class="tile tile-sm">
+        <div class="tile-top">
+          <span id="tripSecSt" class="tile-st">3s</span>
+          <div class="pill-sw"><div class="pill-dot" style="background:#38bdf8"></div></div>
+        </div>
+        <div class="tile-name">Trip Delay</div>
+        <select id="tsecSel" class="sel" onclick="event.stopPropagation()" onchange="onTripSecSel()">
+          <option value="0">0s Now</option>
+          <option value="1">1 sec</option>
+          <option value="2">2 sec</option>
+          <option value="3" selected>3 sec</option>
+          <option value="5">5 sec</option>
+          <option value="8">8 sec</option>
+          <option value="10">10 sec</option>
+          <option value="custom">Custom</option>
+        </select>
+        <input id="tsecCust" class="cust-in" type="number" min="0" max="60" placeholder="Sec" onclick="event.stopPropagation()" onchange="setTripSec(this.value)">
+      </div>
+
+      <div id="atripBtn" class="tile tile-sm" onclick="sendCmd([0x04])">
+        <div class="tile-top">
+          <span id="atripSt" class="tile-st">OFF</span>
+          <div class="pill-sw"><div class="pill-dot"></div></div>
+        </div>
+        <div class="tile-name">Auto Trip</div>
+        <select id="atripSel" class="sel" onclick="event.stopPropagation()" onchange="onAutoTripSel()">
+          <option value="0.5">0.5 hr</option>
+          <option value="1">1 hr</option>
+          <option value="2" selected>2 hr</option>
+          <option value="4">4 hr</option>
+          <option value="8">8 hr</option>
+          <option value="12">12 hr</option>
+          <option value="24">24 hr</option>
+          <option value="custom">Custom (hr)</option>
+        </select>
+        <input id="atripCust" class="cust-in" type="number" step="0.5" min="0.5" max="48" placeholder="Hours" onclick="event.stopPropagation()" onchange="setAutoTripHr(this.value)">
+      </div>
+    </div>
+
+    <div id="rstWrap" style="display:none;margin-top:8px">
+      <button class="btn-pill" style="width:100%;padding:10px;border-color:#fbbf24;color:#fbbf24" onclick="sendCmd([0x05])">RESET FAULT &amp; CLEAR ALARM</button>
+    </div>
+  </div>
+
+  <div class="box">
+    <div class="ctitle">
+      <span>FAULT HISTORY LOG</span>
+      <button class="btn-pill" onclick="clearLogs()">CLEAR</button>
+    </div>
+    <div id="logList" class="log-list"><div class="sub">No faults recorded.</div></div>
+  </div>
+
+  <div class="sim-sec">
+    <div class="sec-lbl">SIMULATION &amp; TESTING</div>
+    <div class="box">
+      <div class="ctitle">
+        <span>SIMULATION CONTROLS</span>
+        <button id="srcBtn" class="btn-pill" onclick="toggleSource()">SIM MODE</button>
+      </div>
+      <div class="sl-wrap">
+        <div>
+          <div class="lhead"><span>Simulated Current</span><b id="simITxt">11.0 A</b></div>
+          <input id="simI" type="range" min="0" max="32" step="0.5" value="11" oninput="sendSim()">
+          <div class="presets">
+            <button class="btn-pill" onclick="setI(5.0)">DRY 5A</button>
+            <button class="btn-pill" onclick="setI(11.0)">NORM 11A</button>
+            <button class="btn-pill" onclick="setI(15.0)">OVL 15A</button>
+            <button class="btn-pill" onclick="setI(26.0)">JAM 26A</button>
+          </div>
+        </div>
+        <div>
+          <div class="lhead"><span>Simulated Line Voltage</span><b id="simVTxt">415 V</b></div>
+          <input id="simV" type="range" min="300" max="480" step="5" value="415" oninput="sendSim()">
+        </div>
+        <div>
+          <div class="lhead"><span>Simulated Phase Unbalance</span><b id="simUTxt">0%</b></div>
+          <input id="simU" type="range" min="0" max="35" step="1" value="0" oninput="sendSim()">
+        </div>
+      </div>
+      <div class="ph-btns">
+        <button id="phR" class="phbtn ph-r" onclick="togglePhase('r')">PHASE R<br>ON</button>
+        <button id="phY" class="phbtn ph-y" onclick="togglePhase('y')">PHASE Y<br>ON</button>
+        <button id="phB" class="phbtn ph-b" onclick="togglePhase('b')">PHASE B<br>ON</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="cfgModal" class="modal-bg" onclick="if(event.target===this)closeSettings()">
+  <div class="modal">
+    <div class="ctitle"><span>CALIBRATION &amp; SETTINGS</span><button class="btn-pill" onclick="closeSettings()">X</button></div>
+    <div class="cfg-item"><label>Pump Name (Saved per Remote)</label><input id="cName" type="text" maxlength="24" value="3-Phase Pump"></div>
+    <div class="cfg-grid">
+      <div class="cfg-item"><label>Safe Min Voltage (V)</label><input id="cVMin" type="number" step="5" value="360"></div>
+      <div class="cfg-item"><label>Over Voltage (V)</label><input id="cVMax" type="number" step="5" value="455"></div>
+      <div class="cfg-item"><label>Dry Run (&lt; A)</label><input id="cDry" type="number" step="0.5" value="7.0"></div>
+      <div class="cfg-item"><label>Overload (&gt; A)</label><input id="cOvl" type="number" step="0.5" value="13.0"></div>
+      <div class="cfg-item"><label>Locked Rotor (&gt; A)</label><input id="cJam" type="number" step="1" value="22.0"></div>
+      <div class="cfg-item"><label>Startup Blanking (s)</label><input id="cBlk" type="number" step="0.5" value="2.5"></div>
+    </div>
+    <div class="modal-act">
+      <button class="btn-pill" onclick="closeSettings()">CANCEL</button>
+      <button class="btn-pill btn-pill-on" onclick="saveSettings()">SAVE SETTINGS</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const SVC_UUID='4fafc201-1fb5-459e-8fcc-c5c9c331914b';
+const TX_UUID='beb5483e-36e1-4688-b7f5-ea07361b26a8';
+const RX_UUID='6e400002-b5a3-f393-e0a9-e50e24dcca9e';
+
+const STATES=['STANDBY','STARTING','RUNNING','DRY RUN','OVERLOAD','JAM','PHASE LOSS','LOW VOLTAGE','HIGH VOLTAGE','UNBALANCE','TRIPPED','AUTO TRIP'];
+const FAULTS=['NONE','DRY RUN DETECTED','OVERLOAD','LOCKED ROTOR / JAM','PHASE LOSS','UNDER VOLTAGE','OVER VOLTAGE','PHASE UNBALANCE >15%','AUTO TRIP DONE'];
+
+let bleDev=null,rxChar=null,bleConnected=false,liveMode=false;
+let activeDevId='default';
+let phaseAngle=0,rotorAngle=0,lastFaultCode=0;
+let st={motorOn:false,autoMode:false,rtryEn:false,atripEn:false,phaseR:true,phaseY:true,phaseB:true,tripped:false,vRY:0,vYB:0,vBR:0,iR:0,iY:0,iB:0,health:100,stateCode:0,faultCode:0,runSec:0,tmrRem:0};
+
+const HIST_LEN=120;
+let histI=new Array(HIST_LEN).fill(0);
+let logs=[];
+
+function loadDeviceProfile(devId,fallbackName){
+  activeDevId=devId||'default';
+  pumpTitle.textContent=localStorage.getItem('pg_name_'+activeDevId)||fallbackName||'3-Phase Pump';
+  logs=JSON.parse(localStorage.getItem('pg_logs_'+activeDevId)||'[]');
+  histI=new Array(HIST_LEN).fill(0);
+  lastFaultCode=0;
+  renderLogs();
+}
+
+loadDeviceProfile('default','Select Pump');
+
+setInterval(()=>{
+  if(!bleConnected)return;
+  const cur=Math.max(st.iR,st.iY,st.iB);
+  histI.push(cur);
+  if(histI.length>HIST_LEN)histI.shift();
+},500);
+
+async function toggleBle(){
+  if(bleConnected&&bleDev){bleDev.gatt.disconnect();return;}
+  try{
+    bleDev=await navigator.bluetooth.requestDevice({filters:[{services:[SVC_UUID]}]});
+    bleDev.addEventListener('gattserverdisconnected',()=>{
+      bleConnected=false;rxChar=null;
+      connPill.className='conn-pill';connTxt.textContent='CONNECT BLE';
+    });
+    const server=await bleDev.gatt.connect();
+    const service=await server.getPrimaryService(SVC_UUID);
+    const txChar=await service.getCharacteristic(TX_UUID);
+    rxChar=await service.getCharacteristic(RX_UUID);
+    await txChar.startNotifications();
+    txChar.addEventListener('characteristicvaluechanged',onTelemetry);
+    bleConnected=true;
+    loadDeviceProfile(bleDev.id,bleDev.name||'3-Phase Pump');
+    connPill.className='conn-pill conn-on';connTxt.textContent='CONNECTED';
+  }catch(e){
+    if(e.name!=='NotFoundError')alert('BLE Error: '+e.message);
+  }
+}
+
+async function sendCmd(bytes){
+  if(!bleConnected||!rxChar)return;
+  try{await rxChar.writeValueWithoutResponse(new Uint8Array(bytes));}catch(e){}
+}
+
+function onTelemetry(ev){
+  const dv=ev.target.value;
+  if(dv.byteLength<24)return;
+  const f=dv.getUint8(0);
+  st.motorOn=(f&1)!==0;
+  st.autoMode=(f&2)!==0;
+  st.rtryEn=(f&4)!==0;
+  st.atripEn=(f&8)!==0;
+  st.phaseR=(f&16)!==0;
+  st.phaseY=(f&32)!==0;
+  st.phaseB=(f&64)!==0;
+  st.tripped=(f&128)!==0;
+  st.vRY=dv.getUint16(1,true);
+  st.vYB=dv.getUint16(3,true);
+  st.vBR=dv.getUint16(5,true);
+  st.iR=dv.getUint16(7,true)/10;
+  st.iY=dv.getUint16(9,true)/10;
+  st.iB=dv.getUint16(11,true)/10;
+  st.health=dv.getUint8(13);
+  st.stateCode=dv.getUint8(14);
+  st.faultCode=dv.getUint8(15);
+  st.runSec=dv.getUint32(16,true);
+  st.tmrRem=dv.getUint32(20,true);
+
+  if(st.faultCode>0&&st.faultCode!==lastFaultCode){
+    const entry=`[${st.runSec}s] ${FAULTS[st.faultCode]||'FAULT'} | I:${Math.max(st.iR,st.iY,st.iB).toFixed(1)}A V:${st.vRY}V`;
+    logs.unshift(entry);if(logs.length>10)logs.pop();
+    localStorage.setItem('pg_logs_'+activeDevId,JSON.stringify(logs));
+    renderLogs();
+  }
+  lastFaultCode=st.faultCode;
+  updateUI();
+}
+
+function fmtTime(sec){
+  const h=Math.floor(sec/3600),m=Math.floor((sec%3600)/60),s=sec%60;
+  if(h>0)return String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');
+  return String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');
+}
+
+function updateUI(){
+  const stateStr=STATES[st.stateCode]||'STANDBY';
+  const faultStr=FAULTS[st.faultCode]||'NONE';
+  const avgI=(st.iR+st.iY+st.iB)/3;
+  const maxI=Math.max(st.iR,st.iY,st.iB),minI=Math.min(st.iR,st.iY,st.iB);
+  const unbal=avgI>0.5?(((maxI-minI)/avgI)*100):0;
+  const kw=(1.732*Math.max(st.vRY,st.vYB,st.vBR)*avgI*0.85)/1000;
+
+  vRCol.textContent=st.vRY+'V';vYCol.textContent=st.vYB+'V';vBCol.textContent=st.vBR+'V';
+  iRCol.textContent=st.iR.toFixed(1)+'A';iYCol.textContent=st.iY.toFixed(1)+'A';iBCol.textContent=st.iB.toFixed(1)+'A';
+  hlthVal.textContent=st.health+'%';
+  hlthVal.style.color=st.health>75?'#4ade80':(st.health>45?'#fbbf24':'#f87171');
+  kwVal.textContent=kw.toFixed(2)+' kW';
+  runVal.textContent=fmtTime(st.runSec);
+  condVal.textContent=stateStr;
+  unbalVal.textContent=unbal.toFixed(1)+'%';
+  unbalVal.style.color=unbal>15?'#f87171':(unbal>8?'#fbbf24':'#fff');
+  tmrVal.textContent=(st.atripEn&&st.tmrRem>0)?fmtTime(st.tmrRem):'OFF';
+  relayTxt.textContent=st.motorOn?'RELAY: CLOSED':'RELAY: OPEN';
+
+  pwrBtn.className='tile'+(st.motorOn?' tile-lime':'');
+  pwrSt.textContent=st.motorOn?(st.stateCode===1?'START':'ON'):'OFF';
+  pwrSub.textContent=st.motorOn?(fmtTime(st.runSec)+' running'):'Tap to Start';
+
+  modeBtn.className='tile'+(st.autoMode?' tile-blue':'');
+  modeSt.textContent=st.autoMode?'AUTO':'MANUAL';
+  modeSub.textContent=st.autoMode?'Auto-Restore On':'Manual Control';
+
+  retryBtn.className='tile tile-sm'+(st.rtryEn?' tile-orange':'');
+  retrySt.textContent=st.rtryEn?'ON':'OFF';
+
+  atripBtn.className='tile tile-sm'+(st.atripEn?' tile-purple':'');
+  atripSt.textContent=st.atripEn?(st.tmrRem>0?fmtTime(st.tmrRem):'ON'):'OFF';
+  rstWrap.style.display=st.tripped?'block':'none';
+
+  if(st.tripped){
+    alertBanner.style.display='block';
+    alertBanner.textContent='TRIPPED: '+faultStr+' — RELAY OPEN';
+    document.body.classList.add('fault-flash');
+  }else if(st.stateCode>=3&&st.stateCode<=9){
+    alertBanner.style.display='block';
+    alertBanner.textContent='WARNING: '+stateStr;
+    document.body.classList.add('fault-flash');
+  }else{
+    alertBanner.style.display='none';
+    document.body.classList.remove('fault-flash');
+  }
+
+  phR.className='phbtn'+(st.phaseR?' ph-r':'');phR.innerHTML='PHASE R<br>'+(st.phaseR?'ON':'OFF');
+  phY.className='phbtn'+(st.phaseY?' ph-y':'');phY.innerHTML='PHASE Y<br>'+(st.phaseY?'ON':'OFF');
+  phB.className='phbtn'+(st.phaseB?' ph-b':'');phB.innerHTML='PHASE B<br>'+(st.phaseB?'ON':'OFF');
+
+  svgBox.classList.remove('shake');
+  if(st.tripped)arcRing.setAttribute('stroke','#ef4444');
+  else if(!st.motorOn)arcRing.setAttribute('stroke','rgba(255,255,255,0.18)');
+  else if(st.stateCode===4||st.stateCode===5||st.stateCode===9){arcRing.setAttribute('stroke','#f59e0b');svgBox.classList.add('shake');}
+  else arcRing.setAttribute('stroke','url(#arcGrad)');
+}
+
+function renderLogs(){
+  logList.innerHTML=logs.length?logs.map(x=>'<div class="log-row">'+x+'</div>').join(''):'<div class="sub">No faults recorded.</div>';
+}
+function clearLogs(){logs=[];localStorage.setItem('pg_logs_'+activeDevId,'[]');renderLogs();}
+
+function onRetrySel(){if(rtrySel.value==='custom'){rtryCust.style.display='block';rtryCust.focus();}else{rtryCust.style.display='none';setRetryMin(rtrySel.value);}}
+function setRetryMin(m){const v=Math.max(1,parseInt(m)||5);sendCmd([0x07,v&255,(v>>8)&255]);}
+function onTripSecSel(){if(tsecSel.value==='custom'){tsecCust.style.display='block';tsecCust.focus();}else{tsecCust.style.display='none';setTripSec(tsecSel.value);}}
+function setTripSec(s){const v=Math.max(0,parseInt(s)||0);tripSecSt.textContent=v+'s';sendCmd([0x08,v&255]);}
+function onAutoTripSel(){if(atripSel.value==='custom'){atripCust.style.display='block';atripCust.focus();}else{atripCust.style.display='none';setAutoTripHr(atripSel.value);}}
+function setAutoTripHr(h){const v=Math.max(5,Math.round((parseFloat(h)||2)*10));sendCmd([0x09,v&255,(v>>8)&255]);}
+
+function toggleSource(){liveMode=!liveMode;srcBtn.textContent=liveMode?'LIVE ADC':'SIM MODE';srcBtn.className='btn-pill'+(liveMode?' btn-pill-on':'');sendCmd([0x06]);}
+function setI(v){simI.value=v;sendSim();}
+function togglePhase(p){if(p==='r')st.phaseR=!st.phaseR;if(p==='y')st.phaseY=!st.phaseY;if(p==='b')st.phaseB=!st.phaseB;sendSim();}
+function sendSim(){
+  const i10=Math.round(parseFloat(simI.value)*10),v=parseInt(simV.value),u=parseInt(simU.value);
+  simITxt.textContent=(i10/10).toFixed(1)+' A';simVTxt.textContent=v+' V';simUTxt.textContent=u+'%';
+  const pm=(st.phaseR?1:0)|(st.phaseY?2:0)|(st.phaseB?4:0);
+  sendCmd([0x0A,i10&255,(i10>>8)&255,v&255,(v>>8)&255,u&255,pm]);
+}
+
+function openSettings(){cName.value=pumpTitle.textContent;cfgModal.style.display='flex';}
+function closeSettings(){cfgModal.style.display='none';}
+function saveSettings(){
+  const nm=cName.value.trim()||'3-Phase Pump';
+  pumpTitle.textContent=nm;localStorage.setItem('pg_name_'+activeDevId,nm);
+  const d=Math.round(parseFloat(cDry.value)*10),o=Math.round(parseFloat(cOvl.value)*10),j=Math.round(parseFloat(cJam.value)*10),b=Math.round(parseFloat(cBlk.value)*10),vn=parseInt(cVMin.value),vx=parseInt(cVMax.value);
+  sendCmd([0x0B,d&255,(d>>8)&255,o&255,(o>>8)&255,j&255,(j>>8)&255,b&255,(b>>8)&255,vn&255,(vn>>8)&255,vx&255,(vx>>8)&255]);
+  closeSettings();
+}
+
+function drawLoop(){
+  const c=document.getElementById('waveCanvas'),ctx=c.getContext('2d'),w=c.width,h=c.height,mid=h/2;
+  ctx.fillStyle='#000';ctx.fillRect(0,0,w,h);
+  ctx.strokeStyle='rgba(255,255,255,0.08)';ctx.lineWidth=1;ctx.beginPath();
+  ctx.moveTo(0,mid);ctx.lineTo(w,mid);
+  for(let x=0;x<w;x+=60){ctx.moveTo(x,0);ctx.lineTo(x,h);}ctx.stroke();
+
+  [{v:st.vRY,col:'#ef4444',ph:0},{v:st.vYB,col:'#eab308',ph:2.094},{v:st.vBR,col:'#3b82f6',ph:4.188}].forEach(k=>{
+    const amp=Math.min(mid-8,(k.v/480)*(mid-10));
+    ctx.strokeStyle=k.v>5?k.col:'rgba(255,255,255,0.12)';ctx.lineWidth=1.5;ctx.beginPath();
+    for(let x=0;x<=w;x+=3){const y=mid-Math.sin((x/w)*Math.PI*6+phaseAngle+k.ph)*amp;if(x===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);}
+    ctx.stroke();
+  });
+
+  ctx.strokeStyle='#fff';ctx.lineWidth=2.5;ctx.beginPath();
+  for(let i=0;i<histI.length;i++){
+    const x=(i/(HIST_LEN-1))*w,y=(h-8)-(Math.min(1,histI[i]/30)*(h-18));
+    if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+  }
+  ctx.stroke();
+
+  phaseAngle+=0.13;
+  let spin=0;
+  if(st.motorOn&&!st.tripped){
+    if(st.stateCode===5)spin=0.4;
+    else if(st.stateCode===3)spin=11.0;
+    else if(st.stateCode===4||st.stateCode===9)spin=3.0;
+    else spin=6.5;
+  }
+  rotorAngle=(rotorAngle+spin)%360;
+  document.getElementById('impeller').setAttribute('transform','rotate('+rotorAngle.toFixed(1)+')');
+  requestAnimationFrame(drawLoop);
+}
+drawLoop();
+</script>
+</body>
+</html>

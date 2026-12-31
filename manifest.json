@@ -1,0 +1,32 @@
+{
+
+  "name": "pumpgaurd",
+
+  "short_name": "pumpgaurd",
+
+  "start_url": "./index.html",
+
+  "display": "standalone",
+
+  "background_color": "#151824",
+
+  "theme_color": "#151824",
+
+  "icons": [
+
+    {
+
+      "src": "icon.png",
+
+      "sizes": "512x512",
+
+      "type": "image/png"
+
+    }
+
+  ]
+
+}
+
+
+
