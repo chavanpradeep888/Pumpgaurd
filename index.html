@@ -3,7 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
-<title>Pump Guard BLE</title>
+<title>PumpGuard</title>
+<link rel="icon" type="image/png" href="icon.png">
+<link rel="manifest" href="manifest.json">
 <style>
 *{box-sizing:border-box;margin:0;padding:0;font-family:'Segoe UI',system-ui,-apple-system,sans-serif}
 body{background:#151824;color:#e6eaf5;min-height:100vh;padding:7px;font-size:11px}
@@ -77,20 +79,7 @@ body.fault-flash{animation:edgeFlash .75s infinite}
 .btn-pill-on{background:#38bdf8;color:#111521;border-color:#38bdf8}
 .log-list{display:flex;flex-direction:column;gap:4px;max-height:130px;overflow-y:auto;font-family:monospace;font-size:.68rem}
 .log-row{padding:6px 8px;border-left:3px solid #ef4444;background:#141722;border-radius:7px;color:#cbd5e1}
-.sim-sec{border-top:1px dashed rgba(255,255,255,.14);padding-top:10px;margin-top:4px;display:flex;flex-direction:column;gap:8px}
-.sec-lbl{font-size:.66rem;letter-spacing:1.2px;color:#7b849e;text-transform:uppercase;padding-left:4px;font-weight:700}
 .sub{font-size:.66rem;color:#828ba6}
-.sl-wrap{display:flex;flex-direction:column;gap:8px}
-.lhead{display:flex;justify-content:space-between;font-size:.7rem;color:#9aa3bd}
-.lhead b{color:#fff}
-input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:4px;background:#141722;border-radius:999px;outline:none;margin:6px 0}
-input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:16px;height:16px;background:#c9f23f;border:2px solid #151824;border-radius:50%;cursor:pointer}
-.presets{display:flex;gap:5px;flex-wrap:wrap}
-.ph-btns{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:8px}
-.phbtn{padding:10px 4px;background:#141722;border:1px solid rgba(255,255,255,.08);color:#64748b;font-weight:700;font-size:.7rem;cursor:pointer;border-radius:10px}
-.ph-r{border-color:#ef4444;color:#fca5a5;background:rgba(239,68,68,.12)}
-.ph-y{border-color:#eab308;color:#fde047;background:rgba(234,179,8,.12)}
-.ph-b{border-color:#3b82f6;color:#93c5fd;background:rgba(59,130,246,.12)}
 .modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.78);z-index:50;align-items:center;justify-content:center;padding:12px}
 .modal{background:#1d2130;border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:14px;width:100%;max-width:420px;box-shadow:0 14px 36px rgba(0,0,0,.6)}
 .cfg-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:8px}
@@ -281,41 +270,6 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;
     </div>
     <div id="logList" class="log-list"><div class="sub">No faults recorded.</div></div>
   </div>
-
-  <div class="sim-sec">
-    <div class="sec-lbl">SIMULATION &amp; TESTING</div>
-    <div class="box">
-      <div class="ctitle">
-        <span>SIMULATION CONTROLS</span>
-        <button id="srcBtn" class="btn-pill" onclick="toggleSource()">SIM MODE</button>
-      </div>
-      <div class="sl-wrap">
-        <div>
-          <div class="lhead"><span>Simulated Current</span><b id="simITxt">11.0 A</b></div>
-          <input id="simI" type="range" min="0" max="32" step="0.5" value="11" oninput="sendSim()">
-          <div class="presets">
-            <button class="btn-pill" onclick="setI(5.0)">DRY 5A</button>
-            <button class="btn-pill" onclick="setI(11.0)">NORM 11A</button>
-            <button class="btn-pill" onclick="setI(15.0)">OVL 15A</button>
-            <button class="btn-pill" onclick="setI(26.0)">JAM 26A</button>
-          </div>
-        </div>
-        <div>
-          <div class="lhead"><span>Simulated Line Voltage</span><b id="simVTxt">415 V</b></div>
-          <input id="simV" type="range" min="300" max="480" step="5" value="415" oninput="sendSim()">
-        </div>
-        <div>
-          <div class="lhead"><span>Simulated Phase Unbalance</span><b id="simUTxt">0%</b></div>
-          <input id="simU" type="range" min="0" max="35" step="1" value="0" oninput="sendSim()">
-        </div>
-      </div>
-      <div class="ph-btns">
-        <button id="phR" class="phbtn ph-r" onclick="togglePhase('r')">PHASE R<br>ON</button>
-        <button id="phY" class="phbtn ph-y" onclick="togglePhase('y')">PHASE Y<br>ON</button>
-        <button id="phB" class="phbtn ph-b" onclick="togglePhase('b')">PHASE B<br>ON</button>
-      </div>
-    </div>
-  </div>
 </div>
 
 <div id="cfgModal" class="modal-bg" onclick="if(event.target===this)closeSettings()">
@@ -345,7 +299,7 @@ const RX_UUID='6e400002-b5a3-f393-e0a9-e50e24dcca9e';
 const STATES=['STANDBY','STARTING','RUNNING','DRY RUN','OVERLOAD','JAM','PHASE LOSS','LOW VOLTAGE','HIGH VOLTAGE','UNBALANCE','TRIPPED','AUTO TRIP'];
 const FAULTS=['NONE','DRY RUN DETECTED','OVERLOAD','LOCKED ROTOR / JAM','PHASE LOSS','UNDER VOLTAGE','OVER VOLTAGE','PHASE UNBALANCE >15%','AUTO TRIP DONE'];
 
-let bleDev=null,rxChar=null,bleConnected=false,liveMode=false;
+let bleDev=null,rxChar=null,bleConnected=false;
 let activeDevId='default';
 let phaseAngle=0,rotorAngle=0,lastFaultCode=0;
 let st={motorOn:false,autoMode:false,rtryEn:false,atripEn:false,phaseR:true,phaseY:true,phaseB:true,tripped:false,vRY:0,vYB:0,vBR:0,iR:0,iY:0,iB:0,health:100,stateCode:0,faultCode:0,runSec:0,tmrRem:0};
@@ -487,10 +441,6 @@ function updateUI(){
     document.body.classList.remove('fault-flash');
   }
 
-  phR.className='phbtn'+(st.phaseR?' ph-r':'');phR.innerHTML='PHASE R<br>'+(st.phaseR?'ON':'OFF');
-  phY.className='phbtn'+(st.phaseY?' ph-y':'');phY.innerHTML='PHASE Y<br>'+(st.phaseY?'ON':'OFF');
-  phB.className='phbtn'+(st.phaseB?' ph-b':'');phB.innerHTML='PHASE B<br>'+(st.phaseB?'ON':'OFF');
-
   svgBox.classList.remove('shake');
   if(st.tripped)arcRing.setAttribute('stroke','#ef4444');
   else if(!st.motorOn)arcRing.setAttribute('stroke','rgba(255,255,255,0.18)');
@@ -509,16 +459,6 @@ function onTripSecSel(){if(tsecSel.value==='custom'){tsecCust.style.display='blo
 function setTripSec(s){const v=Math.max(0,parseInt(s)||0);tripSecSt.textContent=v+'s';sendCmd([0x08,v&255]);}
 function onAutoTripSel(){if(atripSel.value==='custom'){atripCust.style.display='block';atripCust.focus();}else{atripCust.style.display='none';setAutoTripHr(atripSel.value);}}
 function setAutoTripHr(h){const v=Math.max(5,Math.round((parseFloat(h)||2)*10));sendCmd([0x09,v&255,(v>>8)&255]);}
-
-function toggleSource(){liveMode=!liveMode;srcBtn.textContent=liveMode?'LIVE ADC':'SIM MODE';srcBtn.className='btn-pill'+(liveMode?' btn-pill-on':'');sendCmd([0x06]);}
-function setI(v){simI.value=v;sendSim();}
-function togglePhase(p){if(p==='r')st.phaseR=!st.phaseR;if(p==='y')st.phaseY=!st.phaseY;if(p==='b')st.phaseB=!st.phaseB;sendSim();}
-function sendSim(){
-  const i10=Math.round(parseFloat(simI.value)*10),v=parseInt(simV.value),u=parseInt(simU.value);
-  simITxt.textContent=(i10/10).toFixed(1)+' A';simVTxt.textContent=v+' V';simUTxt.textContent=u+'%';
-  const pm=(st.phaseR?1:0)|(st.phaseY?2:0)|(st.phaseB?4:0);
-  sendCmd([0x0A,i10&255,(i10>>8)&255,v&255,(v>>8)&255,u&255,pm]);
-}
 
 function openSettings(){cName.value=pumpTitle.textContent;cfgModal.style.display='flex';}
 function closeSettings(){cfgModal.style.display='none';}
